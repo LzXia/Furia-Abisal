@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.auth.isFirebaseInitialized
 import com.example.auth.performSignOut
 import com.example.data.GameRepository
 import com.example.data.UiState
@@ -101,6 +103,58 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppContent() {
+    val context = LocalContext.current
+    val firebaseReady = remember(context) { isFirebaseInitialized(context) }
+
+    if (!firebaseReady) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AbyssDeep)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Surface(
+                color = OceanCard,
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.5.dp, BioCyan.copy(alpha = 0.65f)),
+                modifier = Modifier.fillMaxWidth(0.78f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CloudOff,
+                        contentDescription = "Falta configuración de Firebase",
+                        tint = BioCyan,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        text = "FALTA CONFIGURACIÓN ONLINE",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Este APK se compiló sin el archivo app/google-services.json, por eso no puede iniciar sesión con Google ni conectarse al servidor online.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Solución: genera y descarga el APK desde el menú de Configuración de AI Studio, o agrega google-services.json como secreto GOOGLE_SERVICES_JSON en GitHub y vuelve a compilar en Actions.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BioCyan,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+        return
+    }
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
     DisposableEffect(Unit) {
