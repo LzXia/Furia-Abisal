@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player progress, currencies, unlocked sharks, maps, and upgrade levels.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "coins": { "type": "integer", "description": "Gold coins balance." },
+        "gems": { "type": "integer", "description": "Rare gems balance." },
+        "highScore": { "type": "integer", "description": "Highest single-run score." },
+        "totalKills": { "type": "integer", "description": "Lifetime prey hunted count." },
+        "selectedSharkId": { "type": "string", "description": "Currently equipped shark or creature ID." },
+        "unlockedSharkIds": { "type": "array", "description": "IDs of unlocked sharks and rare creatures." },
+        "sharkLevels": { "type": "object", "description": "Map of shark upgrade keys to level (1..10)." },
+        "selectedMapId": { "type": "string", "description": "Optional selected map ID." },
+        "unlockedMapIds": { "type": "array", "description": "Optional unlocked map IDs." },
+        "streakDays": { "type": "integer", "description": "Optional 7-day login reward progress (0..7)." },
+        "lastRewardDay": { "type": "integer", "description": "Optional UTC epoch day of last claimed daily reward." },
+        "nameChangesUsed": { "type": "integer", "description": "Number of display name changes completed (0 = next free, >=1 = 300 gems)." },
+        "playerTag": { "type": "string", "description": "Selected tag key (CREADOR, ADMIN, FAN, PRO, VIP, ABISAL, CLAN, CAZADOR)." },
+        "playerRank": { "type": "string", "description": "Current earned player rank key." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "coins",
+        "gems",
+        "highScore",
+        "totalKills",
+        "selectedSharkId",
+        "unlockedSharkIds",
+        "sharkLevels",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public online ranking record with zero PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "seasonId": { "type": "string", "description": "Season partition identifier (s1)." },
+        "playerName": { "type": "string", "description": "Public hunter nickname." },
+        "highScore": { "type": "integer", "description": "Best run score." },
+        "bestKills": { "type": "integer", "description": "Best run prey count." },
+        "sharkId": { "type": "string", "description": "Shark ID used for the record." },
+        "sharkRarity": { "type": "string", "enum": ["COMUN", "RARO", "EPICO", "LEGENDARIO", "MITICO"], "description": "Rarity tier of the shark." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "seasonId",
+        "playerName",
+        "highScore",
+        "bestKills",
+        "sharkId",
+        "sharkRarity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OnlineHunter": {
+      "title": "OnlineHunter",
+      "description": "Real-time live hunter presence synced in the shared global ocean room.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the hunter." },
+        "roomId": { "type": "string", "description": "Ocean room identifier (reef_global)." },
+        "playerName": { "type": "string", "description": "Public hunter nickname." },
+        "sharkId": { "type": "string", "description": "Active shark or creature ID." },
+        "sharkRarity": { "type": "string", "enum": ["COMUN", "RARO", "EPICO", "LEGENDARIO", "MITICO"], "description": "Rarity tier." },
+        "worldX": { "type": "number", "description": "Current X position in the ocean arena." },
+        "worldY": { "type": "number", "description": "Current Y position in the ocean arena." },
+        "heading": { "type": "number", "description": "Current facing angle in radians." },
+        "score": { "type": "integer", "description": "Current run score." },
+        "activeState": { "type": "string", "enum": ["HUNTING", "LOBBY", "OFFLINE"], "description": "Current hunter activity state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "roomId",
+        "playerName",
+        "sharkId",
+        "sharkRarity",
+        "worldX",
+        "worldY",
+        "heading",
+        "score",
+        "activeState",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Creator-generated redeemable code for coins or gems.",
+      "type": "object",
+      "properties": {
+        "displayCode": { "type": "string", "description": "Original formatted code e.g. Lz23-345-xay=500000coins." },
+        "rewardType": { "type": "string", "enum": ["COINS", "GEMS"], "description": "Reward currency type." },
+        "amount": { "type": "integer", "description": "Reward amount granted upon redemption." },
+        "creatorUid": { "type": "string", "description": "UID of the creator who generated the code." },
+        "maxUses": { "type": "integer", "description": "Maximum allowed redemptions." },
+        "activeStatus": { "type": "string", "enum": ["ACTIVE", "DISABLED"], "description": "Whether code is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "displayCode",
+        "rewardType",
+        "amount",
+        "creatorUid",
+        "maxUses",
+        "activeStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RedeemedCode": {
+      "title": "RedeemedCode",
+      "description": "Record preventing a player from redeeming the same promo code twice.",
+      "type": "object",
+      "properties": {
+        "codeKey": { "type": "string", "description": "Normalized promo code document ID." },
+        "rewardType": { "type": "string", "enum": ["COINS", "GEMS"] },
+        "amount": { "type": "integer" },
+        "redeemedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["codeKey", "rewardType", "amount", "redeemedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Direct coins/gems gift sent by the creator via DAR_ID to a target player.",
+      "type": "object",
+      "properties": {
+        "targetUserId": { "type": "string", "description": "Recipient Firebase Auth UID." },
+        "targetName": { "type": "string", "description": "Recipient player nickname." },
+        "coins": { "type": "integer", "description": "Coins gifted." },
+        "gems": { "type": "integer", "description": "Gems gifted." },
+        "creatorUid": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "claimStatus": { "type": "string", "enum": ["PENDING", "CLAIMED"], "description": "Claim status." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "targetUserId",
+        "targetName",
+        "coins",
+        "gems",
+        "creatorUid",
+        "claimStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Online player friend connection or pending invite between two users.",
+      "type": "object",
+      "properties": {
+        "users": { "type": "array", "description": "Two participant UIDs." },
+        "fromUserId": { "type": "string", "description": "UID who sent the invite." },
+        "fromName": { "type": "string", "description": "Display name of sender." },
+        "toUserId": { "type": "string", "description": "UID receiving the invite." },
+        "toName": { "type": "string", "description": "Display name of recipient." },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED"], "description": "Invite status." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["users", "fromUserId", "fromName", "toUserId", "toName", "status", "createdAt", "updatedAt"]
+    },
+    "CustomMap": {
+      "title": "CustomMap",
+      "description": "Player-created ocean map with preset theme, city density, gold multiplier, and danger boost.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "themePreset": { "type": "string", "enum": ["coral_reef", "volcanic_bay", "abyss_trench", "arctic_glacier", "cosmic_atlantis", "emerald_lagoon"] },
+        "cityDensity": { "type": "string", "enum": ["BAJA", "MEDIA", "METROPOLIS"] },
+        "goldMultiplier": { "type": "number" },
+        "dangerBoost": { "type": "number" },
+        "creatorUid": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "themePreset", "cityDensity", "goldMultiplier", "dangerBoost", "creatorUid", "creatorName", "createdAt", "updatedAt"]
+    },
+    "OnlineRoom": {
+      "title": "OnlineRoom",
+      "description": "Configurable online hunting room with game mode and max player limit.",
+      "type": "object",
+      "properties": {
+        "roomName": { "type": "string" },
+        "gameMode": { "type": "string", "enum": ["CLASICO", "FIEBRE_ORO", "SUPERVIVENCIA", "SOLO_AMIGOS"] },
+        "maxPlayers": { "type": "integer" },
+        "mapId": { "type": "string" },
+        "hostUserId": { "type": "string" },
+        "hostName": { "type": "string" },
+        "roomStatus": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomName", "gameMode", "maxPlayers", "mapId", "hostUserId", "hostName", "roomStatus", "createdAt", "updatedAt"]
+    },
+    "Moderator": {
+      "title": "Moderator",
+      "description": "Creator-assigned moderator/admin role with granular moderation permissions and NO currency/gem powers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "canBan": { "type": "boolean" },
+        "canKick": { "type": "boolean" },
+        "canMute": { "type": "boolean" },
+        "canWarn": { "type": "boolean" },
+        "canCloseRooms": { "type": "boolean" },
+        "canManageMaps": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "grantedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "playerName", "canBan", "canKick", "canMute", "canWarn", "canCloseRooms", "canManageMaps", "active", "grantedBy", "createdAt", "updatedAt"]
+    },
+    "ModerationAction": {
+      "title": "ModerationAction",
+      "description": "Moderation event (BAN, KICK, MUTE, WARN) issued by creator or authorized moderator.",
+      "type": "object",
+      "properties": {
+        "actionType": { "type": "string", "enum": ["BAN", "KICK", "MUTE", "WARN"] },
+        "targetUserId": { "type": "string" },
+        "targetName": { "type": "string" },
+        "reason": { "type": "string" },
+        "actorUserId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "LIFTED", "ACKNOWLEDGED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actionType", "targetUserId", "targetName", "reason", "actorUserId", "actorName", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Owner-only player profile, currencies, sharks, maps, rewards, and upgrades."
+    },
+    "/users/{userId}/redeemed_codes/{codeKey}": {
+      "schema": { "$ref": "RedeemedCode" },
+      "description": "Owner-only redeemed promo code log."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "LeaderboardEntry" },
+      "description": "Global online leaderboard entries readable by signed-in players and writable only by owner."
+    },
+    "/online_hunters/{userId}": {
+      "schema": { "$ref": "OnlineHunter" },
+      "description": "Live multiplayer hunter positions in reef_global."
+    },
+    "/promo_codes/{codeKey}": {
+      "schema": { "$ref": "PromoCode" },
+      "description": "Creator-only writeable promo codes; exact-key readable by signed-in players."
+    },
+    "/admin_grants/{grantId}": {
+      "schema": { "$ref": "AdminGrant" },
+      "description": "Direct DAR_ID currency gifts created only by verified creator email and claimable only by recipient."
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "FriendRequest" },
+      "description": "Friend invites and accepted friendships readable and manageable only by the two participating users."
+    },
+    "/custom_maps/{mapId}": {
+      "schema": { "$ref": "CustomMap" },
+      "description": "Player-created ocean maps shareable across signed-in players."
+    },
+    "/online_rooms/{roomId}": {
+      "schema": { "$ref": "OnlineRoom" },
+      "description": "Configurable online hunting rooms with game mode and max player limits."
+    },
+    "/moderators/{modUserId}": {
+      "schema": { "$ref": "Moderator" },
+      "description": "Creator-assigned moderator roles with granular non-currency permissions."
+    },
+    "/moderation_actions/{actionId}": {
+      "schema": { "$ref": "ModerationAction" },
+      "description": "Active and lifted bans, kicks, mutes, and warnings."
+    }
+  }
+}

@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Furia Abisal</string>
+    <string name="tagline">Caza. Evoluciona. Domina el Océano.</string>
+    <string name="sign_in_google">Entrar con Google</string>
+    <string name="play_hunt">CAZAR</string>
+    <string name="nav_sharks">Tiburones</string>
+    <string name="nav_ranking">Online</string>
+    <string name="nav_back">Volver</string>
+    <string name="nav_pause">Pausa</string>
+    <string name="nav_resume">Seguir</string>
+    <string name="nav_retry">Reintentar</string>
+    <string name="nav_menu">Menú</string>
+    <string name="action_turbo">TURBO</string>
+    <string name="action_power">PODER</string>
+    <string name="label_coins">Monedas</string>
+    <string name="label_gems">Gemas</string>
+    <string name="label_hp">Vida</string>
+    <string name="label_damage">Daño</string>
+    <string name="label_speed">Velocidad</string>
+    <string name="label_boost">Turbo</string>
+    <string name="label_equipped">Equipado</string>
+    <string name="action_equip">Equipar</string>
+    <string name="action_upgrade">Mejorar</string>
+    <string name="sign_out">Salir</string>
+</resources>

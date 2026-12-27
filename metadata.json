@@ -1,0 +1,6 @@
+{
+  "name": "Furia Abisal",
+  "description": "Juego de acción submarina con tiburones y criaturas raras HD, poderes, monedas, gemas y ranking online.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
