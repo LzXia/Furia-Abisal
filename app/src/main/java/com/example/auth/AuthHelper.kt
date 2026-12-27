@@ -99,6 +99,39 @@ fun attemptAutoSignIn(
     }
 }
 
+private fun getAppSigningSha1(context: Context): String? {
+    return try {
+        val pm = context.packageManager
+        val certBytes = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val info = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES)
+            val signingInfo = info.signingInfo
+            val sig = if (signingInfo?.hasMultipleSigners() == true) {
+                signingInfo.apkContentsSigners.firstOrNull()
+            } else {
+                signingInfo?.signingCertificateHistory?.firstOrNull()
+            }
+            sig?.toByteArray()
+        } else {
+            @Suppress("DEPRECATION")
+            val info = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES)
+            @Suppress("DEPRECATION")
+            info.signatures?.firstOrNull()?.toByteArray()
+        } ?: return null
+        val digest = java.security.MessageDigest.getInstance("SHA-1").digest(certBytes)
+        digest.joinToString(":") { "%02X".format(it) }
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private fun isSignatureMismatchError(message: String?): Boolean {
+    if (message.isNullOrBlank()) return false
+    return message.contains("DEVELOPER_ERROR", ignoreCase = true) ||
+        message.contains("28444") ||
+        message.contains("SHA", ignoreCase = true) ||
+        Regex("""\b10:|\bstatus[=:\s]+10\b|\bcode[=:\s]+10\b""", RegexOption.IGNORE_CASE).containsMatchIn(message)
+}
+
 fun onGoogleSignInClicked(
     context: Context,
     credentialManager: CredentialManager,
@@ -136,8 +169,9 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or rejected: ${e.message}", e)
             val detail = e.message?.takeIf { it.isNotBlank() }
-            if (detail != null && (detail.contains("10") || detail.contains("developer", ignoreCase = true) || detail.contains("SHA", ignoreCase = true))) {
-                onAuthError("Firma SHA-1 no autorizada en Firebase ($detail). Usa el APK de AI Studio o agrega el SHA-1 en Firebase Console.")
+            if (isSignatureMismatchError(detail)) {
+                val actualSha1 = getAppSigningSha1(context) ?: "desconocido"
+                onAuthError("Firma SHA-1 no autorizada en Firebase.\nSHA-1 de este APK: $actualSha1\nAgrégalo en Firebase Console y vuelve a intentar.")
             } else {
                 onAuthCancelled()
             }
@@ -146,8 +180,9 @@ fun onGoogleSignInClicked(
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
             val raw = e.localizedMessage ?: "Error al iniciar sesión con Google."
-            if (raw.contains("10") || raw.contains("DEVELOPER_ERROR", ignoreCase = true) || raw.contains("28444")) {
-                onAuthError("Error de firma SHA-1 en Firebase ($raw). Descarga el APK desde AI Studio o agrega el SHA-1 de GitHub en Firebase.")
+            if (isSignatureMismatchError(raw)) {
+                val actualSha1 = getAppSigningSha1(context) ?: "desconocido"
+                onAuthError("Firma SHA-1 no autorizada en Firebase.\nSHA-1 de este APK: $actualSha1\nAgrégalo en Firebase Console y actualiza google-services.json.")
             } else {
                 onAuthError(raw)
             }
