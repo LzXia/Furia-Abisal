@@ -73,6 +73,11 @@ jobs:
           fi
           if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            if ! python3 -m json.tool app/google-services.json >/dev/null 2>&1; then
+              echo "### Error en el secreto GOOGLE_SERVICES_JSON" >> "$GITHUB_STEP_SUMMARY"
+              echo "El texto pegado en \`GOOGLE_SERVICES_JSON\` está incompleto o le faltan las llaves finales (\`}\`). Vuelve a abrir \`google-services.json\`, selecciona TODO (\`Ctrl + A\`) y actualízalo en Settings → Secrets → Actions." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
           fi
           if [ ! -f app/google-services.json ]; then
             echo "Nota: El APK se compilará sin app/google-services.json. Para activar Google Sign-In y Firebase en este APK, agrega el contenido de google-services.json en Settings -> Secrets -> Actions como GOOGLE_SERVICES_JSON." >> "$GITHUB_STEP_SUMMARY"
