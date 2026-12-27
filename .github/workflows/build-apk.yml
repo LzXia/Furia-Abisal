@@ -44,6 +44,8 @@ jobs:
 
       - name: Prepare env & debug keystore
         shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ ! -f .env ]; then
             touch .env
@@ -61,8 +63,11 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
           if [ ! -f app/google-services.json ]; then
-            echo "WARNING: app/google-services.json is missing from the repository!" >> "$GITHUB_STEP_SUMMARY"
+            echo "Nota: El APK se compilará sin app/google-services.json. Para activar Google Sign-In y Firebase en este APK, agrega el contenido de google-services.json en Settings -> Secrets -> Actions como GOOGLE_SERVICES_JSON." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Build Debug APK
