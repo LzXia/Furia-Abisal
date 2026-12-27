@@ -521,5 +521,48 @@ service cloud.firestore {
         );
       allow delete: if isCreator() && isValidId(actionId);
     }
+
+    // 11. Real-time room-scoped voice chat streams (one rolling document per speaking player)
+    function isValidVoiceStream(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+        data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 64 &&
+        data.playerName is string && data.playerName.size() >= 1 && data.playerName.size() <= 30 &&
+        data.seq is int && data.seq >= 0 && data.seq <= 2000000000 &&
+        data.audioB64 is string && data.audioB64.size() <= 16000 &&
+        data.micEnabled is bool &&
+        data.talking is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /voice_streams/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.roomId is string;
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().keys().hasAll([
+          'userId', 'roomId', 'playerName', 'seq', 'audioB64',
+          'micEnabled', 'talking', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'roomId', 'playerName', 'seq', 'audioB64',
+          'micEnabled', 'talking', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidVoiceStream(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidVoiceStream(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'roomId', 'playerName', 'seq', 'audioB64', 'micEnabled', 'talking', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
   }
 }

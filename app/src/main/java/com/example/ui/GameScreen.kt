@@ -63,14 +63,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -123,6 +126,11 @@ fun GameScreen(
     onlineHunters: List<OnlineHunter>,
     friendUserIds: Set<String>,
     soundEffects: SoundEffects,
+    micEnabled: Boolean = false,
+    isModMuted: Boolean = false,
+    voiceLevel: Float = 0f,
+    activeSpeakers: List<String> = emptyList(),
+    onToggleMic: () -> Unit = {},
     onRunFinished: (SharkSpec, Long, Long, Long, Int) -> Unit,
     onSyncPresence: (SharkSpec, Float, Float, Float, Long, String) -> Unit,
     onExitToHub: () -> Unit,
@@ -130,6 +138,16 @@ fun GameScreen(
     modifier: Modifier = Modifier
 ) {
     val shark = remember(profile.selectedSharkId) { SharkCatalog.byId(profile.selectedSharkId) }
+    val context = LocalContext.current
+    val sharkSprites = remember(context) {
+        SharkCatalog.allSharks
+            .mapNotNull { spec ->
+                runCatching { ImageBitmap.imageResource(context.resources, spec.spriteRes) }
+                    .getOrNull()
+                    ?.let { spec.id to it }
+            }
+            .toMap()
+    }
     val biteLvl = (profile.sharkLevels["${shark.id}_bite"] ?: 1L).toInt().coerceIn(1, 10)
     val speedLvl = (profile.sharkLevels["${shark.id}_speed"] ?: 1L).toInt().coerceIn(1, 10)
     val boostLvl = (profile.sharkLevels["${shark.id}_boost"] ?: 1L).toInt().coerceIn(1, 10)
@@ -472,7 +490,8 @@ fun GameScreen(
                         scale = remote.shark.bodyScale * 0.88f,
                         swimPhase = engine.timeSec * 8f,
                         jawOpen = 0.2f,
-                        alphaOverride = 0.88f
+                        alphaOverride = 0.88f,
+                        spriteBitmap = sharkSprites[remote.shark.id]
                     )
                     namePaint.color = if (remote.isFriend) android.graphics.Color.rgb(0, 230, 118) else android.graphics.Color.WHITE
                     drawContext.canvas.nativeCanvas.drawText(
@@ -486,7 +505,7 @@ fun GameScreen(
                 // Prey & Hazards
                 for (prey in engine.preys) {
                     if (prey.x < camLeft - 140f || prey.x > camLeft + size.width / zoom + 140f) continue
-                    drawPrey(prey, engine.timeSec)
+                    drawPrey(prey, engine.timeSec, sharkSprites)
                 }
 
                 // Player HD Shark!
@@ -500,7 +519,8 @@ fun GameScreen(
                     jawOpen = engine.jawOpen,
                     isBoosting = (engine.isBoostingInput && engine.boost > 5f) || engine.goldRushTimer > 0f,
                     isGoldRush = engine.goldRushTimer > 0f,
-                    isInvulnerable = engine.invulnTimer > 0f
+                    isInvulnerable = engine.invulnTimer > 0f,
+                    spriteBitmap = sharkSprites[shark.id]
                 )
 
                 // Floating animated Player Tag above the shark
@@ -809,27 +829,46 @@ fun GameScreen(
                     }
                 }
 
-                IconButton(
-                    onClick = {
-                        engine.isPaused = !engine.isPaused
-                        soundEffects.setMusicPaused(engine.isPaused)
-                        hud = engine.hudState(onlineHunters.size.coerceAtLeast(1))
-                    },
-                    modifier = Modifier.testTag("game_pause_button")
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        color = AbyssDeep.copy(alpha = 0.72f),
-                        shape = CircleShape,
-                        border = BorderStroke(1.dp, BioCyan.copy(alpha = 0.5f))
+                    VoiceMicButton(
+                        micEnabled = micEnabled,
+                        isModMuted = isModMuted,
+                        voiceLevel = voiceLevel,
+                        onClick = onToggleMic,
+                        testTag = "game_mic_button"
+                    )
+                    IconButton(
+                        onClick = {
+                            engine.isPaused = !engine.isPaused
+                            soundEffects.setMusicPaused(engine.isPaused)
+                            hud = engine.hudState(onlineHunters.size.coerceAtLeast(1))
+                        },
+                        modifier = Modifier.testTag("game_pause_button")
                     ) {
-                        Icon(
-                            imageVector = if (hud.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                            contentDescription = stringResource(R.string.nav_pause),
-                            tint = Color.White,
-                            modifier = Modifier.padding(8.dp).size(20.dp)
-                        )
+                        Surface(
+                            color = AbyssDeep.copy(alpha = 0.72f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, BioCyan.copy(alpha = 0.5f))
+                        ) {
+                            Icon(
+                                imageVector = if (hud.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                contentDescription = stringResource(R.string.nav_pause),
+                                tint = Color.White,
+                                modifier = Modifier.padding(8.dp).size(20.dp)
+                            )
+                        }
                     }
                 }
+            }
+
+            if (activeSpeakers.isNotEmpty()) {
+                VoiceTalkingPill(
+                    speakers = activeSpeakers,
+                    modifier = Modifier.align(Alignment.End)
+                )
             }
 
             // Active Power Banner

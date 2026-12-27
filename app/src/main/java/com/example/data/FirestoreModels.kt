@@ -186,6 +186,21 @@ data class ModerationActionRecord(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class VoiceStreamRecord(
+    @DocumentId val docId: String = "",
+    val userId: String = "",
+    val roomId: String = "reef_global",
+    val playerName: String = "Cazador",
+    val seq: Long = 0L,
+    val audioB64: String = "",
+    val micEnabled: Boolean = false,
+    val talking: Boolean = false,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 enum class OperationType(val value: String) {
     CREATE("create"),
     UPDATE("update"),

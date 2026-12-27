@@ -1035,6 +1035,102 @@ class GameRepository(
         }
     }
 
+    fun observeVoiceStreams(currentUserId: String, roomId: String = "reef_global"): Flow<List<VoiceStreamRecord>> = flow {
+        val path = "voice_streams"
+        emitAll(
+            db.collection("voice_streams")
+                .whereEqualTo("roomId", roomId)
+                .limit(25)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        VoiceStreamRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    if (auth.currentUser?.uid == currentUserId) {
+                        handleFirestoreError(fsError ?: error, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun upsertVoiceStream(
+        userId: String,
+        roomId: String,
+        playerName: String,
+        seq: Long,
+        audioB64: String,
+        micEnabled: Boolean,
+        talking: Boolean
+    ): Result<Unit> {
+        val path = "voice_streams/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "La sesión activa cambió." }
+            val safeRoom = roomId.take(64).ifBlank { "reef_global" }
+            val safeName = sanitizeName(playerName)
+            val safeSeq = seq.coerceIn(0L, 2_000_000_000L)
+            val safeAudio = if (audioB64.length <= 16_000) audioB64 else ""
+            val docRef = db.collection("voice_streams").document(uid)
+            val snap = docRef.get().await()
+            if (snap.exists()) {
+                docRef.update(
+                    mapOf(
+                        "roomId" to safeRoom,
+                        "playerName" to safeName,
+                        "seq" to safeSeq,
+                        "audioB64" to safeAudio,
+                        "micEnabled" to micEnabled,
+                        "talking" to talking,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                docRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "roomId" to safeRoom,
+                        "playerName" to safeName,
+                        "seq" to safeSeq,
+                        "audioB64" to safeAudio,
+                        "micEnabled" to micEnabled,
+                        "talking" to talking,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun removeVoiceStream(userId: String): Result<Unit> {
+        val path = "voice_streams/$userId"
+        return try {
+            val uid = auth.currentUser?.uid ?: return Result.success(Unit)
+            if (uid != userId) return Result.success(Unit)
+            db.collection("voice_streams").document(uid).delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            Result.failure(e)
+        }
+    }
+
     private companion object {
         val VALID_RARITIES = setOf("COMUN", "RARO", "EPICO", "LEGENDARIO", "MITICO")
         val VALID_STATES = setOf("HUNTING", "LOBBY", "OFFLINE")

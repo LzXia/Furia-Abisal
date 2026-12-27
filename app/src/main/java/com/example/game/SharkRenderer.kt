@@ -3,16 +3,23 @@ package com.example.game
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 object SharkRenderer {
@@ -28,7 +35,8 @@ object SharkRenderer {
         isBoosting: Boolean = false,
         isGoldRush: Boolean = false,
         isInvulnerable: Boolean = false,
-        alphaOverride: Float = 1f
+        alphaOverride: Float = 1f,
+        spriteBitmap: ImageBitmap? = null
     ) {
         val flipY = cos(headingRad) < 0f
         val wag = sin(swimPhase) * (if (isBoosting) 18f else 11f)
@@ -76,6 +84,74 @@ object SharkRenderer {
                         endX = -58f
                     )
                 )
+            }
+
+            // Photorealistic 3D CGI Sprite Rendering with smooth tail-to-head swimming wave!
+            if (spriteBitmap != null) {
+                val srcW = spriteBitmap.width
+                val srcH = spriteBitmap.height
+                val baseW = 242f
+                val aspect = srcH.toFloat() / srcW.coerceAtLeast(1)
+                val baseH = baseW * aspect
+                val lungeStretch = 1f + jawOpen * 0.065f
+                val lungeSquash = 1f - jawOpen * 0.035f
+                val totalW = baseW * lungeStretch
+                val totalH = baseH * lungeSquash
+                val left = -totalW * 0.50f
+                val top = -totalH * 0.50f
+
+                val invulnAlpha = if (isInvulnerable) {
+                    (0.55f + 0.45f * sin(swimPhase * 5f)) * alphaOverride
+                } else alphaOverride
+
+                val colorFilter = when {
+                    isGoldRush -> ColorFilter.tint(Color(0x66FFD54F), BlendMode.SrcAtop)
+                    else -> null
+                }
+
+                // Multi-slice horizontal undulation: head stays steady, tail whips smoothly!
+                val slices = 14
+                val ampPx = if (isBoosting) 14f else 8.5f
+                for (i in 0 until slices) {
+                    val t0 = i.toFloat() / slices
+                    val t1 = (i + 1).toFloat() / slices
+                    val sx = (t0 * srcW).roundToInt()
+                    val sxEnd = (t1 * srcW).roundToInt().coerceAtMost(srcW)
+                    val sw = (sxEnd - sx).coerceAtLeast(1)
+
+                    // t=0 is tail (big flex), t=1 is snout (steady)
+                    val flex = (1f - t0) * (1f - t0)
+                    val waveY = sin(swimPhase - (1f - t0) * 3.1f) * ampPx * flex
+
+                    val dx = left + t0 * totalW
+                    val dw = ((t1 - t0) * totalW) + 1.4f // slight overlap eliminates seams
+                    val dy = top + waveY
+
+                    drawImage(
+                        image = spriteBitmap,
+                        srcOffset = IntOffset(sx, 0),
+                        srcSize = IntSize(sw, srcH),
+                        dstOffset = IntOffset(dx.roundToInt(), dy.roundToInt()),
+                        dstSize = IntSize(dw.roundToInt().coerceAtLeast(1), totalH.roundToInt().coerceAtLeast(1)),
+                        alpha = invulnAlpha,
+                        colorFilter = colorFilter,
+                        filterQuality = FilterQuality.High
+                    )
+                }
+
+                // Subtle bite lunge glow at jaws when chomping
+                if (jawOpen > 0.35f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(accent.copy(alpha = 0.28f * jawOpen * invulnAlpha), Color.Transparent),
+                            center = Offset(totalW * 0.38f, totalH * 0.08f),
+                            radius = 34f
+                        ),
+                        radius = 34f,
+                        center = Offset(totalW * 0.38f, totalH * 0.08f)
+                    )
+                }
+                return@withTransform
             }
 
             // Species rear tentacles for Cyber-Kraken Rex
@@ -476,7 +552,11 @@ object SharkRenderer {
         }
     }
 
-    fun DrawScope.drawPrey(prey: PreyEntity, timeSec: Float) {
+    fun DrawScope.drawPrey(
+        prey: PreyEntity,
+        timeSec: Float,
+        sharkSprites: Map<String, ImageBitmap> = emptyMap()
+    ) {
         val flipX = if (prey.facingRight) 1f else -1f
         val bob = sin(timeSec * 5f + prey.phase) * 3f
         withTransform({
@@ -657,19 +737,21 @@ object SharkRenderer {
                     drawRoundRect(Color(0xFF212121), topLeft = Offset(-12f, -16f), size = Size(16f, 12f), cornerRadius = CornerRadius(4f, 4f))
                 }
                 PreyType.RIVAL_SHARK -> {
+                    val rivalSpec = SharkCatalog.allSharks[2].copy(
+                        primaryColor = Color(0xFF4A5568),
+                        secondaryColor = Color(0xFF1A202C),
+                        accentColor = Color(0xFFFF5252),
+                        glowColor = Color(0x44FF5252)
+                    )
                     drawShark(
-                        spec = SharkCatalog.allSharks[2].copy(
-                            primaryColor = Color(0xFF4A5568),
-                            secondaryColor = Color(0xFF1A202C),
-                            accentColor = Color(0xFFFF5252),
-                            glowColor = Color(0x44FF5252)
-                        ),
+                        spec = rivalSpec,
                         centerX = 0f,
                         centerY = 0f,
                         headingRad = 0f,
                         scale = 0.72f,
                         swimPhase = timeSec * 8f + prey.phase,
-                        jawOpen = 0.45f
+                        jawOpen = 0.45f,
+                        spriteBitmap = sharkSprites[rivalSpec.id]
                     )
                 }
                 PreyType.GIANT_SQUID -> {

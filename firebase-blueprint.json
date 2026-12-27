@@ -246,6 +246,23 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actionType", "targetUserId", "targetName", "reason", "actorUserId", "actorName", "status", "createdAt", "updatedAt"]
+    },
+    "VoiceStream": {
+      "title": "VoiceStream",
+      "description": "Real-time room-scoped push-to-talk / mic-toggle compressed voice packet (8kHz mono mu-law Base64) for one player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the speaker." },
+        "roomId": { "type": "string", "description": "Active room identifier (e.g. reef_global)." },
+        "playerName": { "type": "string", "description": "Speaker nickname." },
+        "seq": { "type": "integer", "description": "Monotonically increasing audio chunk sequence number." },
+        "audioB64": { "type": "string", "description": "Base64-encoded 8-bit mu-law audio frame (<=16000 chars) or empty string when silent." },
+        "micEnabled": { "type": "boolean", "description": "Whether player microphone is currently switched on." },
+        "talking": { "type": "boolean", "description": "Whether voice activity is currently active." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "roomId", "playerName", "seq", "audioB64", "micEnabled", "talking", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -292,6 +309,10 @@
     "/moderation_actions/{actionId}": {
       "schema": { "$ref": "ModerationAction" },
       "description": "Active and lifted bans, kicks, mutes, and warnings."
+    },
+    "/voice_streams/{userId}": {
+      "schema": { "$ref": "VoiceStream" },
+      "description": "Room-scoped real-time voice stream state and compressed audio chunks owned strictly by each player."
     }
   }
 }

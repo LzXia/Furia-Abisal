@@ -1,15 +1,21 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +40,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +67,7 @@ import com.example.game.MusicMood
 import com.example.game.OnlineGameMode
 import com.example.game.SharkCatalog
 import com.example.game.SoundEffects
+import com.example.game.VoiceChatManager
 import com.example.ui.AuthScreen
 import com.example.ui.CodesAndCreatorDialog
 import com.example.ui.CreateMapDialog
@@ -245,7 +253,95 @@ private fun AuthenticatedGameRoot(
     val allModerators by vm.allModeratorsState.collectAsStateWithLifecycle()
     val moderationActions by vm.moderationActionsState.collectAsStateWithLifecycle()
     val myModerationActions by vm.myModerationActionsState.collectAsStateWithLifecycle()
+    val voiceStreams by vm.voiceStreamsState.collectAsStateWithLifecycle()
     val statusMessage by vm.statusMessage.collectAsStateWithLifecycle()
+
+    val voiceManager = remember { VoiceChatManager() }
+    var micEnabled by remember { mutableStateOf(false) }
+    var voiceLevel by remember { mutableFloatStateOf(0f) }
+    val voiceSeq = remember { java.util.concurrent.atomic.AtomicLong(1L) }
+    var pendingProfileForMic by remember { mutableStateOf<com.example.data.UserProfile?>(null) }
+    val lastPlayedSeqBySpeaker = remember(activeRoomId) { mutableMapOf<String, Long>() }
+    val seededSpeakers = remember(activeRoomId) { mutableSetOf<String>() }
+
+    DisposableEffect(Unit) {
+        onDispose { voiceManager.releaseAll() }
+    }
+
+    LaunchedEffect(isMuted) {
+        voiceManager.isSpeakerMuted = isMuted
+    }
+
+    fun startMicStream(profile: com.example.data.UserProfile) {
+        val started = voiceManager.startCapture(
+            onPacket = { b64, talking ->
+                val nextSeq = voiceSeq.getAndIncrement()
+                if (!talking) voiceLevel = 0f
+                vm.publishVoicePacket(
+                    profile = profile,
+                    seq = nextSeq,
+                    audioB64 = b64,
+                    micEnabled = true,
+                    talking = talking
+                )
+            },
+            onLocalLevel = { level -> voiceLevel = level },
+            onError = { err ->
+                micEnabled = false
+                voiceLevel = 0f
+                vm.postStatusMessage(err)
+            }
+        )
+        micEnabled = started
+        if (started) {
+            val nextSeq = voiceSeq.getAndIncrement()
+            vm.publishVoicePacket(profile, nextSeq, "", micEnabled = true, talking = false)
+            vm.postStatusMessage("Micrófono encendido.")
+        }
+    }
+
+    fun stopMicStream(profile: com.example.data.UserProfile?) {
+        voiceManager.stopCapture()
+        micEnabled = false
+        voiceLevel = 0f
+        if (profile != null) {
+            val nextSeq = voiceSeq.getAndIncrement()
+            vm.publishVoicePacket(profile, nextSeq, "", micEnabled = false, talking = false)
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val profileForMic = pendingProfileForMic
+        pendingProfileForMic = null
+        if (granted && profileForMic != null) {
+            startMicStream(profileForMic)
+        } else if (!granted) {
+            vm.postStatusMessage("Permiso de micrófono denegado. No puedes hablar sin activarlo.")
+        }
+    }
+
+    LaunchedEffect(voiceStreams, currentUserId, activeRoomId) {
+        val nowMs = System.currentTimeMillis()
+        for (stream in voiceStreams) {
+            if (stream.userId == currentUserId) continue
+            if (stream.roomId != activeRoomId) continue
+            if (stream.userId !in seededSpeakers) {
+                seededSpeakers.add(stream.userId)
+                val tsMs = stream.updatedAt?.toDate()?.time ?: 0L
+                if (nowMs - tsMs > 5_000L) {
+                    lastPlayedSeqBySpeaker[stream.userId] = stream.seq
+                    continue
+                }
+            }
+            val prevSeq = lastPlayedSeqBySpeaker[stream.userId] ?: -1L
+            if (stream.micEnabled && stream.talking && stream.audioB64.isNotBlank() && stream.seq > prevSeq) {
+                lastPlayedSeqBySpeaker[stream.userId] = stream.seq
+                voiceManager.playRemoteChunk(stream.userId, stream.audioB64)
+            }
+        }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(statusMessage) {
@@ -260,8 +356,10 @@ private fun AuthenticatedGameRoot(
 
     Scaffold(
         containerColor = AbyssDeep,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { _ ->
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
         when (val state = profileState) {
             is UiState.Loading -> {
                 Box(
@@ -341,6 +439,44 @@ private fun AuthenticatedGameRoot(
                 val activeWarn = if (!vm.isCreator) {
                     myModerationActions.firstOrNull { it.actionType == "WARN" && it.status == "ACTIVE" }
                 } else null
+                val activeMute = if (!vm.isCreator) {
+                    myModerationActions.firstOrNull { it.actionType == "MUTE" && it.status == "ACTIVE" }
+                } else null
+
+                val activeSpeakers = remember(voiceStreams, currentUserId, activeRoomId, micEnabled, voiceLevel) {
+                    val others = voiceStreams
+                        .filter { it.userId != currentUserId && it.roomId == activeRoomId && it.micEnabled && it.talking }
+                        .map { it.playerName }
+                    if (micEnabled && voiceLevel > 0.14f) listOf("Tú") + others else others
+                }
+
+                LaunchedEffect(activeMute?.docId) {
+                    if (activeMute != null && micEnabled) {
+                        stopMicStream(profile)
+                        snackbarHostState.showSnackbar("Micrófono silenciado por moderación: ${activeMute.reason}")
+                    }
+                }
+
+                val handleToggleMic = {
+                    if (activeMute != null) {
+                        stopMicStream(profile)
+                        vm.postStatusMessage("Estás silenciado por moderación: ${activeMute.reason}")
+                    } else if (micEnabled) {
+                        stopMicStream(profile)
+                        vm.postStatusMessage("Micrófono apagado.")
+                    } else {
+                        val granted = ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.RECORD_AUDIO
+                        ) == PackageManager.PERMISSION_GRANTED
+                        if (granted) {
+                            startMicStream(profile)
+                        } else {
+                            pendingProfileForMic = profile
+                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    }
+                }
 
                 LaunchedEffect(activeKick?.docId) {
                     activeKick?.let { act ->
@@ -422,7 +558,7 @@ private fun AuthenticatedGameRoot(
                             }
                         }
                     }
-                    return@Scaffold
+                    return@Box
                 }
 
                 when (activeScreen) {
@@ -442,6 +578,11 @@ private fun AuthenticatedGameRoot(
                             isMuted = !isMuted
                             soundEffects.isMuted = isMuted
                         },
+                        micEnabled = micEnabled,
+                        isModMuted = activeMute != null,
+                        voiceLevel = voiceLevel,
+                        activeSpeakers = activeSpeakers,
+                        onToggleMic = handleToggleMic,
                         onSelectMap = { map -> vm.selectOrBuyMap(profile, map) },
                         onCreateMapClick = { showCreateMapDialog = true },
                         onProfileClick = { showProfileDialog = true },
@@ -453,6 +594,7 @@ private fun AuthenticatedGameRoot(
                         onCodesClick = { showCodesDialog = true },
                         onModPanelClick = { showModPanelDialog = true },
                         onSignOutClick = {
+                            voiceManager.releaseAll()
                             soundEffects.stopMusic()
                             performSignOut(
                                 credentialManager = credentialManager,
@@ -514,6 +656,11 @@ private fun AuthenticatedGameRoot(
                         onlineHunters = onlineHunters,
                         friendUserIds = friendUserIds,
                         soundEffects = soundEffects,
+                        micEnabled = micEnabled,
+                        isModMuted = activeMute != null,
+                        voiceLevel = voiceLevel,
+                        activeSpeakers = activeSpeakers,
+                        onToggleMic = handleToggleMic,
                         onRunFinished = { shark, score, coins, gems, kills ->
                             vm.saveRunResult(profile, shark, score, coins, gems, kills)
                         },
@@ -605,6 +752,7 @@ private fun AuthenticatedGameRoot(
                     )
                 }
             }
+        }
         }
     }
 }

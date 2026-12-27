@@ -17,6 +17,7 @@ import com.example.data.OnlineRoomRecord
 import com.example.data.PromoCodeRecord
 import com.example.data.UiState
 import com.example.data.UserProfile
+import com.example.data.VoiceStreamRecord
 import com.example.game.OceanMapSpec
 import com.example.game.OnlineGameMode
 import com.example.game.RankCatalog
@@ -109,6 +110,23 @@ class GameViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
             initialValue = UiState.Loading
+        )
+
+    val voiceStreamsState: StateFlow<List<VoiceStreamRecord>> = _activeRoomId
+        .flatMapLatest { roomId ->
+            repository.observeVoiceStreams(currentUserId, roomId)
+                .catch { error ->
+                    val fsError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (fsError == null && error is CancellationException) throw error
+                    emit(emptyList())
+                }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
         )
 
     val customMapsState: StateFlow<List<CustomMapRecord>> = repository.observeCustomMaps(currentUserId)
@@ -1113,7 +1131,38 @@ class GameViewModel(
         }
     }
 
+    fun publishVoicePacket(
+        profile: UserProfile,
+        seq: Long,
+        audioB64: String,
+        micEnabled: Boolean,
+        talking: Boolean
+    ) {
+        viewModelScope.launch {
+            repository.upsertVoiceStream(
+                userId = currentUserId,
+                roomId = _activeRoomId.value,
+                playerName = profile.displayName,
+                seq = seq,
+                audioB64 = audioB64,
+                micEnabled = micEnabled,
+                talking = talking
+            )
+        }
+    }
+
+    fun clearVoiceStream() {
+        viewModelScope.launch {
+            repository.removeVoiceStream(currentUserId)
+        }
+    }
+
+    fun postStatusMessage(msg: String) {
+        _statusMessage.value = msg
+    }
+
     suspend fun cleanupBeforeSignOut() {
+        repository.removeVoiceStream(currentUserId)
         repository.removeOnlineHunter(currentUserId)
     }
 

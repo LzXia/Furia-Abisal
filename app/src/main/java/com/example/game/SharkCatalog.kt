@@ -104,6 +104,7 @@ data class SharkSpec(
     val bellyColor: Color,
     val accentColor: Color,
     val glowColor: Color,
+    @DrawableRes val spriteRes: Int,
     @DrawableRes val cardBannerRes: Int? = null
 ) {
     fun effectiveHp(biteLvl: Int, boostLvl: Int): Float =
@@ -144,7 +145,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF1A435C),
             bellyColor = Color(0xFFD9F3FF),
             accentColor = Color(0xFF00E5FF),
-            glowColor = Color(0x5500E5FF)
+            glowColor = Color(0x5500E5FF),
+            spriteRes = R.drawable.shark_reef_hunter
         ),
         SharkSpec(
             id = "volt_hammer",
@@ -166,7 +168,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF0F2B4D),
             bellyColor = Color(0xFFCDEEFF),
             accentColor = Color(0xFF40F2FF),
-            glowColor = Color(0x7700E5FF)
+            glowColor = Color(0x7700E5FF),
+            spriteRes = R.drawable.shark_volt_hammer
         ),
         SharkSpec(
             id = "crimson_tiger",
@@ -188,7 +191,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF3E1216),
             bellyColor = Color(0xFFFFE5D4),
             accentColor = Color(0xFFFFB300),
-            glowColor = Color(0x66FF9100)
+            glowColor = Color(0x66FF9100),
+            spriteRes = R.drawable.shark_crimson_tiger
         ),
         SharkSpec(
             id = "alpha_white",
@@ -210,7 +214,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF212D38),
             bellyColor = Color(0xFFF3F8FC),
             accentColor = Color(0xFF00E5FF),
-            glowColor = Color(0x66FFFFFF)
+            glowColor = Color(0x66FFFFFF),
+            spriteRes = R.drawable.shark_alpha_white
         ),
         SharkSpec(
             id = "toxic_saw",
@@ -232,7 +237,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF0F261A),
             bellyColor = Color(0xFFD9FFD6),
             accentColor = Color(0xFF76FF03),
-            glowColor = Color(0x7776FF03)
+            glowColor = Color(0x7776FF03),
+            spriteRes = R.drawable.shark_toxic_saw
         ),
         SharkSpec(
             id = "abyss_ghost",
@@ -254,7 +260,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF0A1D33),
             bellyColor = Color(0xFFB3F8FF),
             accentColor = Color(0xFF18FFFF),
-            glowColor = Color(0x8818FFFF)
+            glowColor = Color(0x8818FFFF),
+            spriteRes = R.drawable.shark_abyss_ghost
         ),
         SharkSpec(
             id = "magma_megalodon",
@@ -277,6 +284,7 @@ object SharkCatalog {
             bellyColor = Color(0xFFFF7043),
             accentColor = Color(0xFFFFAB00),
             glowColor = Color(0x99FF5722),
+            spriteRes = R.drawable.shark_magma_megalodon,
             cardBannerRes = R.drawable.img_shark_megalodon
         ),
         SharkSpec(
@@ -299,7 +307,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF0E1629),
             bellyColor = Color(0xFF8C9EFF),
             accentColor = Color(0xFFFF4081),
-            glowColor = Color(0x99FF4081)
+            glowColor = Color(0x99FF4081),
+            spriteRes = R.drawable.shark_cyber_kraken
         ),
         SharkSpec(
             id = "frost_hydra",
@@ -321,7 +330,8 @@ object SharkCatalog {
             secondaryColor = Color(0xFF0B2E52),
             bellyColor = Color(0xFFE1F5FE),
             accentColor = Color(0xFF80D8FF),
-            glowColor = Color(0xAA40C4FF)
+            glowColor = Color(0xAA40C4FF),
+            spriteRes = R.drawable.shark_frost_hydra
         ),
         SharkSpec(
             id = "cosmic_dragon",
@@ -344,6 +354,7 @@ object SharkCatalog {
             bellyColor = Color(0xFF84FFFF),
             accentColor = Color(0xFFE040FB),
             glowColor = Color(0xBBE040FB),
+            spriteRes = R.drawable.shark_cosmic_dragon,
             cardBannerRes = R.drawable.img_creature_leviathan
         )
     )

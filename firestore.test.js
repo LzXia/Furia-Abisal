@@ -428,3 +428,55 @@ test("Moderators RBAC: only creator manages mods, CREADOR/ADMIN tags locked, mod
   await assertFails(aliceDb.collection("custom_maps").doc("bob_map").delete()); // canManageMaps == false
 });
 
+test("Voice streams: owner-only writes, room listing allowed, oversized payloads and cross-user writes denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 3000);
+  const later = new Date(Date.now() - 1000);
+
+  const validPacket = {
+    userId: ALICE_UID,
+    roomId: "reef_global",
+    playerName: "Alice",
+    seq: 1,
+    audioB64: "AAAA////BBBB",
+    micEnabled: true,
+    talking: true,
+    createdAt: ts,
+    updatedAt: ts,
+  };
+
+  await assertFails(unauthDb.collection("voice_streams").doc(ALICE_UID).get());
+  await assertFails(unauthDb.collection("voice_streams").where("roomId", "==", "reef_global").get());
+
+  // Alice creates her voice stream
+  await assertSucceeds(aliceDb.collection("voice_streams").doc(ALICE_UID).set(validPacket));
+  // Bob can list voice streams in the room, cannot modify or delete Alice's stream
+  await assertSucceeds(bobDb.collection("voice_streams").where("roomId", "==", "reef_global").get());
+  await assertFails(bobDb.collection("voice_streams").doc(ALICE_UID).update({
+    talking: false,
+    updatedAt: later,
+  }));
+  await assertFails(bobDb.collection("voice_streams").doc(ALICE_UID).delete());
+
+  // Alice updates her rolling audio packet
+  await assertSucceeds(aliceDb.collection("voice_streams").doc(ALICE_UID).update({
+    seq: 2,
+    audioB64: "CCCCDDDD",
+    talking: true,
+    updatedAt: later,
+  }));
+
+  // Oversized audio chunk rejected (> 16000 chars)
+  await assertFails(aliceDb.collection("voice_streams").doc(ALICE_UID).update({
+    seq: 3,
+    audioB64: "A".repeat(16001),
+    updatedAt: later,
+  }));
+
+  // Owner can clean up
+  await assertSucceeds(aliceDb.collection("voice_streams").doc(ALICE_UID).delete());
+});
+
+

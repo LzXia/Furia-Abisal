@@ -101,6 +101,11 @@ fun HubScreen(
     isModerator: Boolean,
     isMuted: Boolean,
     onToggleMute: () -> Unit,
+    micEnabled: Boolean = false,
+    isModMuted: Boolean = false,
+    voiceLevel: Float = 0f,
+    activeSpeakers: List<String> = emptyList(),
+    onToggleMic: () -> Unit = {},
     onSelectMap: (OceanMapSpec) -> Unit,
     onCreateMapClick: () -> Unit,
     onProfileClick: () -> Unit,
@@ -319,6 +324,14 @@ fun HubScreen(
                         }
                     }
 
+                    VoiceMicButton(
+                        micEnabled = micEnabled,
+                        isModMuted = isModMuted,
+                        voiceLevel = voiceLevel,
+                        onClick = onToggleMic,
+                        testTag = "hub_mic_button"
+                    )
+
                     IconButton(onClick = onToggleMute, modifier = Modifier.testTag("toggle_mute_button")) {
                         Surface(
                             color = AbyssDeep.copy(alpha = 0.72f),
@@ -348,6 +361,15 @@ fun HubScreen(
                             )
                         }
                     }
+                }
+            }
+
+            if (activeSpeakers.isNotEmpty()) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    VoiceTalkingPill(
+                        speakers = activeSpeakers,
+                        modifier = Modifier.align(Alignment.CenterEnd).padding(top = 2.dp)
+                    )
                 }
             }
 
