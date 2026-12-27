@@ -134,13 +134,23 @@ fun onGoogleSignInClicked(
                 onAuthError("Tipo de credencial inesperado.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            Log.w("Auth", "Google Sign-In flow cancelled or rejected: ${e.message}", e)
+            val detail = e.message?.takeIf { it.isNotBlank() }
+            if (detail != null && (detail.contains("10") || detail.contains("developer", ignoreCase = true) || detail.contains("SHA", ignoreCase = true))) {
+                onAuthError("Firma SHA-1 no autorizada en Firebase ($detail). Usa el APK de AI Studio o agrega el SHA-1 en Firebase Console.")
+            } else {
+                onAuthCancelled()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Error al iniciar sesión con Google.")
+            val raw = e.localizedMessage ?: "Error al iniciar sesión con Google."
+            if (raw.contains("10") || raw.contains("DEVELOPER_ERROR", ignoreCase = true) || raw.contains("28444")) {
+                onAuthError("Error de firma SHA-1 en Firebase ($raw). Descarga el APK desde AI Studio o agrega el SHA-1 de GitHub en Firebase.")
+            } else {
+                onAuthError(raw)
+            }
         }
     }
 }

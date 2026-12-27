@@ -191,7 +191,10 @@ fun AuthScreen(
                                 onAuthSuccess = { isLoading = false; onAuthSuccess() },
                                 onAuthError = { msg -> isLoading = false; errorMessage = msg },
                                 scope = scope,
-                                onAuthCancelled = { isLoading = false }
+                                onAuthCancelled = {
+                                    isLoading = false
+                                    errorMessage = "No se completó el acceso con Google. Si instalaste el APK de GitHub, agrega su huella SHA-1 en Firebase o descarga el APK desde AI Studio."
+                                }
                             )
                         },
                         enabled = !isLoading,
