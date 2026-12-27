@@ -1,5 +1,11 @@
 package com.example.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Edit
@@ -119,12 +126,14 @@ fun PlayerProfileDialog(
                             displayName = profile.displayName,
                             isCreator = isCreator
                         )
-                        Text(
-                            text = profile.displayName.uppercase(),
-                            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 18.sp),
-                            color = Color.White,
-                            maxLines = 1
-                        )
+                        if (!RankCatalog.tagIncludesName(activeTagKey, isCreator)) {
+                            Text(
+                                text = profile.displayName.uppercase(),
+                                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 18.sp),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
                         RankPill(rank = currentRank)
                     }
                     IconButton(
@@ -318,7 +327,7 @@ fun PlayerProfileDialog(
 
                                 if (isCreator && activeTagKey == "CREADOR") {
                                     Text(
-                                        text = "Vista previa de tu TAG: Creador:Solwey ${nameInput.trim().ifBlank { "LegenD" }}",
+                                        text = "Vista previa de tu TAG: Creador:${nameInput.trim().ifBlank { "LzSunsh" }}",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                         color = SunGold
                                     )
@@ -368,8 +377,8 @@ fun PlayerProfileDialog(
                                 }
                                 Text(
                                     text = when {
-                                        isCreator -> "Como creador tienes acceso exclusivo a Creador:Solwey y Admin:@Tag (se actualizan solos al cambiar tu nombre)."
-                                        isModerator -> "Como moderador puedes equipar Admin:@Tag (sin poderes para generar monedas ni gemas)."
+                                        isCreator -> "Como creador tienes acceso exclusivo a Creador:<tu nombre> y Admin:@<tu nombre> (se actualizan solos al cambiar tu nombre)."
+                                        isModerator -> "Como moderador puedes equipar Admin:@<tu nombre> (sin poderes para generar monedas ni gemas)."
                                         else -> "Los tags Creador y Admin son exclusivos. Elige un tag público para el Ranking y la Arena."
                                     },
                                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 10.5.sp),
@@ -496,20 +505,82 @@ fun PlayerTagPill(
     modifier: Modifier = Modifier
 ) {
     val label = RankCatalog.formatTag(tagKey, displayName, isCreator)
+    val isGoldenCreator = tagKey == "CREADOR" || (isCreator && tagKey.isBlank())
     val accent = RankCatalog.tagColor(tagKey, isCreator)
-    Surface(
-        color = accent.copy(alpha = 0.22f),
-        shape = RoundedCornerShape(50),
-        border = BorderStroke(1.dp, accent),
-        modifier = modifier
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
-            color = accent,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+
+    if (isGoldenCreator) {
+        val transition = rememberInfiniteTransition(label = "creator_gold_tag")
+        val shimmerOffset by transition.animateFloat(
+            initialValue = -120f,
+            targetValue = 320f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shimmer"
         )
+        val pulse by transition.animateFloat(
+            initialValue = 0.65f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1000, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pulse"
+        )
+        val goldBrush = Brush.linearGradient(
+            colors = listOf(
+                Color(0xFFD99000),
+                Color(0xFFFFD54F),
+                Color(0xFFFFF8DC),
+                Color(0xFFFFB300),
+                Color(0xFFD99000)
+            ),
+            start = androidx.compose.ui.geometry.Offset(shimmerOffset, 0f),
+            end = androidx.compose.ui.geometry.Offset(shimmerOffset + 140f, 40f)
+        )
+        Surface(
+            color = Color.Transparent,
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.5.dp, Color(0xFFFFEA00).copy(alpha = pulse)),
+            modifier = modifier
+                .clip(RoundedCornerShape(50))
+                .background(goldBrush, RoundedCornerShape(50))
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = null,
+                    tint = Color(0xFF3E2700),
+                    modifier = Modifier.size(11.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.ExtraBold),
+                    color = Color(0xFF2B1B00),
+                    maxLines = 1
+                )
+            }
+        }
+    } else {
+        Surface(
+            color = accent.copy(alpha = 0.22f),
+            shape = RoundedCornerShape(50),
+            border = BorderStroke(1.dp, accent),
+            modifier = modifier
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold),
+                color = accent,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            )
+        }
     }
 }
 

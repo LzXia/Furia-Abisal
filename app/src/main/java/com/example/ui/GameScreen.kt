@@ -86,6 +86,7 @@ import com.example.game.HudState
 import com.example.game.OceanMapSpec
 import com.example.game.OnlineGameMode
 import com.example.game.PreyType
+import com.example.game.RankCatalog
 import com.example.game.RemoteHunterRender
 import com.example.game.SharkCatalog
 import com.example.game.SharkRenderer.drawLandmark
@@ -112,6 +113,8 @@ import kotlin.random.Random
 @Composable
 fun GameScreen(
     profile: UserProfile,
+    activeTagKey: String = "",
+    isCreator: Boolean = false,
     selectedMap: OceanMapSpec,
     cityDensity: String,
     gameMode: OnlineGameMode,
@@ -241,6 +244,14 @@ fun GameScreen(
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setShadowLayer(5f, 0f, 2f, android.graphics.Color.BLACK)
+        }
+    }
+    val tagPaint = remember {
+        Paint().apply {
+            isAntiAlias = true
+            textAlign = Paint.Align.CENTER
+            textSize = 21f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
     }
 
@@ -491,6 +502,122 @@ fun GameScreen(
                     isGoldRush = engine.goldRushTimer > 0f,
                     isInvulnerable = engine.invulnTimer > 0f
                 )
+
+                // Floating animated Player Tag above the shark
+                val isGoldenTag = activeTagKey == "CREADOR" || (isCreator && activeTagKey.isBlank())
+                val tagLabel = RankCatalog.formatTag(activeTagKey, profile.displayName, isCreator)
+                val playerTagX = engine.playerX
+                val floatBob = sin(engine.timeSec * 3.4f) * 4.5f
+                val playerTagY = engine.playerY - 68f * shark.bodyScale + floatBob
+                val pillHalfW = (tagPaint.measureText(tagLabel) / 2f + 18f).coerceAtLeast(56f)
+                val pillH = 29f
+
+                if (isGoldenTag) {
+                    val pulse = 0.6f + 0.4f * sin(engine.timeSec * 5.2f)
+                    val shimmerX = playerTagX - pillHalfW + ((engine.timeSec * 120f) % (pillHalfW * 2.8f)) - 30f
+
+                    // Golden radial halo behind tag
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFFFD54F).copy(alpha = 0.36f * pulse),
+                                Color(0xFFFFAB00).copy(alpha = 0.14f * pulse),
+                                Color.Transparent
+                            ),
+                            center = Offset(playerTagX, playerTagY - pillH * 0.4f),
+                            radius = pillHalfW * 1.45f
+                        ),
+                        radius = pillHalfW * 1.45f,
+                        center = Offset(playerTagX, playerTagY - pillH * 0.4f)
+                    )
+
+                    // Shimmering gold pill
+                    val goldBrush = Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFFC98A00),
+                            Color(0xFFFFD54F),
+                            Color(0xFFFFFDE7),
+                            Color(0xFFFFB300),
+                            Color(0xFFC98A00)
+                        ),
+                        start = Offset(shimmerX - 45f, playerTagY - pillH),
+                        end = Offset(shimmerX + 45f, playerTagY)
+                    )
+                    drawRoundRect(
+                        brush = goldBrush,
+                        topLeft = Offset(playerTagX - pillHalfW, playerTagY - pillH),
+                        size = Size(pillHalfW * 2f, pillH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillH / 2f, pillH / 2f)
+                    )
+                    drawRoundRect(
+                        color = Color(0xFFFFF176).copy(alpha = 0.7f + 0.3f * pulse),
+                        topLeft = Offset(playerTagX - pillHalfW, playerTagY - pillH),
+                        size = Size(pillHalfW * 2f, pillH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillH / 2f, pillH / 2f),
+                        style = Stroke(width = 2.4f)
+                    )
+
+                    // Orbiting twinkling golden 4-point sparkles
+                    for (si in 0 until 4) {
+                        val angle = engine.timeSec * 2.1f + si * (PI.toFloat() / 2f)
+                        val sx = playerTagX + cos(angle) * (pillHalfW + 10f)
+                        val sy = (playerTagY - pillH * 0.5f) + sin(angle) * (pillH * 0.72f)
+                        val twinkle = 4f + 3.2f * ((sin(engine.timeSec * 7.5f + si * 2f) + 1f) * 0.5f)
+                        val starPath = Path().apply {
+                            moveTo(sx, sy - twinkle)
+                            lineTo(sx + twinkle * 0.28f, sy - twinkle * 0.28f)
+                            lineTo(sx + twinkle, sy)
+                            lineTo(sx + twinkle * 0.28f, sy + twinkle * 0.28f)
+                            lineTo(sx, sy + twinkle)
+                            lineTo(sx - twinkle * 0.28f, sy + twinkle * 0.28f)
+                            lineTo(sx - twinkle, sy)
+                            lineTo(sx - twinkle * 0.28f, sy - twinkle * 0.28f)
+                            close()
+                        }
+                        drawPath(starPath, color = Color(0xFFFFF59D).copy(alpha = 0.85f))
+                    }
+
+                    tagPaint.color = android.graphics.Color.rgb(45, 25, 0)
+                    tagPaint.clearShadowLayer()
+                    drawContext.canvas.nativeCanvas.drawText(
+                        tagLabel,
+                        playerTagX,
+                        playerTagY - 7.5f,
+                        tagPaint
+                    )
+                } else {
+                    val accent = RankCatalog.tagColor(activeTagKey, isCreator)
+                    drawRoundRect(
+                        color = AbyssDeep.copy(alpha = 0.72f),
+                        topLeft = Offset(playerTagX - pillHalfW, playerTagY - pillH),
+                        size = Size(pillHalfW * 2f, pillH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillH / 2f, pillH / 2f)
+                    )
+                    drawRoundRect(
+                        color = accent,
+                        topLeft = Offset(playerTagX - pillHalfW, playerTagY - pillH),
+                        size = Size(pillHalfW * 2f, pillH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pillH / 2f, pillH / 2f),
+                        style = Stroke(width = 1.8f)
+                    )
+                    tagPaint.color = accent.toArgb()
+                    tagPaint.setShadowLayer(2f, 0f, 1f, android.graphics.Color.BLACK)
+                    drawContext.canvas.nativeCanvas.drawText(
+                        tagLabel,
+                        playerTagX,
+                        playerTagY - 7.5f,
+                        tagPaint
+                    )
+                    if (!RankCatalog.tagIncludesName(activeTagKey, isCreator)) {
+                        namePaint.color = android.graphics.Color.WHITE
+                        drawContext.canvas.nativeCanvas.drawText(
+                            profile.displayName,
+                            playerTagX,
+                            playerTagY + 21f,
+                            namePaint
+                        )
+                    }
+                }
 
                 // Particles
                 for (pt in engine.particles) {

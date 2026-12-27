@@ -34,11 +34,11 @@ object RankCatalog {
         return ((totalKills - cur.minKills).toFloat() / span).coerceIn(0f, 1f)
     }
 
-    /** Formats dynamic player tags. Creator tag updates live with the creator's display name! */
+    /** Formats dynamic player tags without Solwey; CREADOR/ADMIN embed the player's current name. */
     fun formatTag(tagKey: String, displayName: String, isCreator: Boolean = false): String {
-        val cleanName = displayName.trim().ifBlank { "LegenD" }
+        val cleanName = displayName.trim().ifBlank { "LzSunsh" }
         return when {
-            tagKey == "CREADOR" || (isCreator && tagKey.isBlank()) -> "Creador:Solwey $cleanName"
+            tagKey == "CREADOR" || (isCreator && tagKey.isBlank()) -> "Creador:$cleanName"
             tagKey == "ADMIN" -> "Admin:@$cleanName"
             tagKey == "FAN" -> "FAN"
             tagKey == "PRO" -> "PRO"
@@ -46,9 +46,13 @@ object RankCatalog {
             tagKey == "ABISAL" -> "ABISAL"
             tagKey == "CLAN" -> "CLAN"
             tagKey == "CAZADOR" -> "CAZADOR"
-            else -> if (isCreator) "Creador:Solwey $cleanName" else "FAN"
+            else -> if (isCreator) "Creador:$cleanName" else "FAN"
         }
     }
+
+    /** True when the formatted tag pill already contains the player's display name. */
+    fun tagIncludesName(tagKey: String, isCreator: Boolean = false): Boolean =
+        tagKey == "CREADOR" || tagKey == "ADMIN" || (isCreator && tagKey.isBlank())
 
     fun tagColor(tagKey: String, isCreator: Boolean = false): Color = when {
         tagKey == "CREADOR" || (isCreator && tagKey.isBlank()) -> Color(0xFFFFD54F)

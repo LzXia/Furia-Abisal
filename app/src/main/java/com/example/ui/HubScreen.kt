@@ -410,12 +410,14 @@ fun HubScreen(
                                     displayName = profile.displayName,
                                     isCreator = isCreator
                                 )
-                                Text(
-                                    text = profile.displayName,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                    color = Color.White,
-                                    maxLines = 1
-                                )
+                                if (!RankCatalog.tagIncludesName(activeTagKey, isCreator)) {
+                                    Text(
+                                        text = profile.displayName,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                }
                                 RankPill(rank = playerRank)
                                 Text(
                                     text = "• ${formatCompactNumber(profile.totalKills)} bajas",

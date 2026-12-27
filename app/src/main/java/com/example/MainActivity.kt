@@ -450,6 +450,8 @@ private fun AuthenticatedGameRoot(
                     )
                     AppScreen.PLAY -> GameScreen(
                         profile = profile,
+                        activeTagKey = activeTagKey,
+                        isCreator = vm.isCreator,
                         selectedMap = selectedMapSpec,
                         cityDensity = selectedCityDensity,
                         gameMode = activeGameMode,

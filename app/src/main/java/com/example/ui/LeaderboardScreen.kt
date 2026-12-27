@@ -340,12 +340,23 @@ private fun LeaderboardTab(
                                                 isCreator = entry.playerTag == "CREADOR"
                                             )
                                         }
-                                        Text(
-                                            text = entry.playerName + if (isMe) " (Tú)" else "",
-                                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp),
-                                            color = Color.White,
-                                            maxLines = 1
-                                        )
+                                        val includesName = entry.playerTag.isNotBlank() &&
+                                            RankCatalog.tagIncludesName(entry.playerTag, entry.playerTag == "CREADOR")
+                                        if (!includesName) {
+                                            Text(
+                                                text = entry.playerName + if (isMe) " (Tú)" else "",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.5.sp),
+                                                color = Color.White,
+                                                maxLines = 1
+                                            )
+                                        } else if (isMe) {
+                                            Text(
+                                                text = "(Tú)",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                                color = BioCyan,
+                                                maxLines = 1
+                                            )
+                                        }
                                         RarityBadge(rarity = rarity)
                                     }
                                     val rankTier = RankCatalog.tiers.firstOrNull { it.key == entry.playerRank }
