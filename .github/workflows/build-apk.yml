@@ -96,7 +96,9 @@ jobs:
             {
               echo "### Error en la compilación"
               echo '```'
-              tail -n 60 build.log
+              grep -nE "^FAILURE:|^Caused by:|^> |^e: |Exception|EOFException|MalformedJson" build.log | tail -n 35
+              echo "--- ultimas lineas ---"
+              tail -n 20 build.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
